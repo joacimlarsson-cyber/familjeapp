@@ -6,6 +6,7 @@ import { useFamily } from "@/components/FamilyProvider";
 import { MemberDot } from "@/components/MemberDot";
 import { Page } from "@/components/Page";
 import type { ShoppingItem, ShoppingList } from "@/lib/types";
+import { notify } from "@/lib/notify";
 
 export function ShoppingListView({ list, onBack, onChanged, onCopy, onDeleted, children }: {
   list: ShoppingList;
@@ -68,6 +69,7 @@ export function ShoppingListView({ list, onBack, onChanged, onCopy, onDeleted, c
 
   async function setResponsible(id: string) {
     await createClient().from("shopping_lists").update({ responsible_id: id || null }).eq("id", list.id);
+    if (id) notify("shopping", list.id);
     await onChanged();
   }
 

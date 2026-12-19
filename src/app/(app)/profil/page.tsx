@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -38,12 +37,6 @@ export default function ProfilePage() {
           </div>
         </Card>
       )}
-      <Link href="/familj">
-        <Card className="mb-4 flex items-center justify-between">
-          <span className="font-semibold">👨‍👩‍👧‍👦 Familjen{me?.is_admin ? " – konton och färger" : ""}</span>
-          <span className="text-stone-400">›</span>
-        </Card>
-      </Link>
       <Card className="mb-4">
         <form onSubmit={changePassword} className="grid gap-3">
           <h2 className="font-semibold">Byt lösenord</h2>

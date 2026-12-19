@@ -9,6 +9,7 @@ import { MemberDot } from "@/components/MemberDot";
 import { Card, Page } from "@/components/Page";
 import { Sheet } from "@/components/Sheet";
 import { ShoppingListView } from "@/components/ShoppingListView";
+import { notify } from "@/lib/notify";
 import type { ShoppingItem, ShoppingList } from "@/lib/types";
 
 type Counts = Record<string, { total: number; checked: number }>;
@@ -119,12 +120,14 @@ function NewListSheet({ copyFrom, onClose, onCreated }: {
       const { data, error } = await sb.rpc("copy_shopping_list", { source: copyFrom.id, new_name: name.trim(), responsible });
       if (error) return setError(error.message);
       if (due) await sb.from("shopping_lists").update({ due_date: due }).eq("id", data);
+      if (responsible) notify("shopping", data as string);
       return onCreated(data as string);
     }
     const { data, error } = await sb.from("shopping_lists")
       .insert({ name: name.trim(), responsible_id: responsible, due_date: due || null, created_by: me?.id })
       .select("id").single();
     if (error) return setError(error.message);
+    if (responsible) notify("shopping", data.id);
     await onCreated(data.id);
   }
 

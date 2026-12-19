@@ -60,3 +60,34 @@ export type ShoppingItem = {
   checked_at: string | null;
   sort_order: number;
 };
+
+export type ChatMessage = { id: string; author_id: string; body: string | null; image_path: string | null; created_at: string };
+
+export type MoneyTransaction = {
+  id: string;
+  payer_id: string;
+  receiver_id: string;
+  amount: number;
+  kind: "expense" | "payment";
+  description: string | null;
+  happened_on: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type ProjectStatus = "idea" | "planned" | "ongoing" | "done";
+export type Project = {
+  id: string;
+  title: string;
+  description: string | null;
+  place: string | null;
+  status: ProjectStatus;
+  planned_start: string | null;
+  planned_end: string | null;
+  responsible_id: string | null;
+  estimated_cost: number | null;
+  event_id: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+export type ProjectTask = { id: string; project_id: string; title: string; done: boolean; sort_order: number };
