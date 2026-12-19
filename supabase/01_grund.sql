@@ -71,6 +71,11 @@ create policy "members_admin" on public.members for all    to authenticated usin
 create policy "settings_read"  on public.settings for select to authenticated using (true);
 create policy "settings_admin" on public.settings for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Behörigheter: tabellåtkomst för inloggade (RLS-reglerna ovan styr vilka rader)
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+
 -- ===== ENGÅNGSSTEG: koppla din e-post som första administratör =====
 -- Byt ut adresserna nedan mot era riktiga innan du kör filen.
 update public.members set email = 'joacim@example.com'    where name = 'Joacim'    and email is null;

@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useFamily } from "@/components/FamilyProvider";
 import { Card, Page } from "@/components/Page";
 import { MemberDot } from "@/components/MemberDot";
 import { useToday } from "@/lib/useToday";
+import { useCleaning } from "@/lib/useCleaning";
+import { useEvents } from "@/lib/useEvents";
+import { daySchedule, saturdaySchedule } from "@/lib/cleaning";
+import { expandEvents } from "@/lib/recurrence";
+import { addDays, formatTime, sameDay, startOfDay, startOfWeek, WEEKDAYS } from "@/lib/dates";
 
 function greeting(now: Date | null) {
   if (!now) return "Hej";
@@ -15,9 +21,33 @@ function greeting(now: Date | null) {
 }
 
 export default function HomePage() {
-  const { me, loading } = useFamily();
+  const { me, members, sharedColor, loading } = useFamily();
   const now = useToday();
+  const weekStart = now ? startOfWeek(now) : null;
+  const { data } = useCleaning(weekStart);
+  const { events } = useEvents();
+
+  const upcoming = useMemo(() => {
+    if (!events || !now) return [];
+    return expandEvents(events, startOfDay(now), addDays(startOfDay(now), 7))
+      .filter((o) => o.event.member_id === null || o.event.member_id === me?.id)
+      .slice(0, 6);
+  }, [events, now, me]);
+
+  const cleaning = useMemo(() => {
+    if (!data || !weekStart || !me) return null;
+    const unit = data.units.find((u) => u.member_ids.includes(me.id));
+    if (!unit) return null;
+    const day = daySchedule(data.units, data.days, weekStart, data.rotationStart).find((d) => d.unit.id === unit.id);
+    const areas = saturdaySchedule(data.units, data.areas, weekStart, data.rotationStart).filter((s) => s.unit.id === unit.id);
+    const has = (kind: string, ref: string) => data.checks.some((c) => c.kind === kind && c.ref_id === ref && c.unit_id === unit.id);
+    const total = data.tasks.length + areas.length;
+    const done = data.tasks.filter((t) => has("day", t.id)).length + areas.filter((a) => has("saturday", a.area.id)).length;
+    return { day, areas, total, done };
+  }, [data, weekStart, me]);
+
   const today = now?.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
+  const colorOf = (id: string | null) => members.find((m) => m.id === id)?.color ?? sharedColor;
 
   return (
     <Page title={loading ? "…" : `${greeting(now)}${me ? ", " + me.name : ""}!`}>
@@ -34,17 +64,50 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">🧹 Min städning denna vecka</h2>
-              {me && <MemberDot color={me.color} />}
+              {cleaning && (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cleaning.done === cleaning.total ? "bg-green-100 text-green-800" : "bg-stone-100"}`}>
+                  {cleaning.done}/{cleaning.total}
+                </span>
+              )}
             </div>
-            <p className="text-sm text-stone-500 mt-1">Kommer i nästa steg: din dag, ditt lördagsområde och avbockning.</p>
+            {cleaning ? (
+              <ul className="text-sm text-stone-600 mt-2 grid gap-1">
+                {cleaning.day && (
+                  <li>
+                    Min dag: <b className="capitalize">{WEEKDAYS[cleaning.day.weekday]}</b>
+                    {now && sameDay(cleaning.day.date, now) ? " (idag!)" : ""}
+                  </li>
+                )}
+                <li>Lördag: <b>{cleaning.areas.map((a) => a.area.name).join(", ") || "–"}</b></li>
+              </ul>
+            ) : (
+              <p className="text-sm text-stone-500 mt-1">Laddar…</p>
+            )}
           </Card>
         </Link>
+
         <Link href="/kalender">
           <Card>
-            <h2 className="font-semibold">📅 Kommande veckan</h2>
-            <p className="text-sm text-stone-500 mt-1">Kommer i nästa steg: familjens kalender med färger och Outlook.</p>
+            <h2 className="font-semibold">📅 Mina närmaste 7 dagar</h2>
+            {upcoming.length === 0 ? (
+              <p className="text-sm text-stone-500 mt-1">Inget inlagt för dig eller familjen.</p>
+            ) : (
+              <ul className="mt-2 grid gap-1.5">
+                {upcoming.map((o) => (
+                  <li key={o.key} className="flex items-center gap-2 text-sm">
+                    <MemberDot color={colorOf(o.event.member_id)} size={10} />
+                    <span className="w-20 shrink-0 text-stone-500 capitalize">
+                      {now && sameDay(o.start, now) ? "Idag" : o.start.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric" })}
+                      {!o.event.all_day && ` ${formatTime(o.start)}`}
+                    </span>
+                    <span className="truncate">{o.event.title}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
         </Link>
+
         <Card>
           <h2 className="font-semibold">🍝 Mat och inköp</h2>
           <p className="text-sm text-stone-500 mt-1">Kommer i steg 3.</p>
