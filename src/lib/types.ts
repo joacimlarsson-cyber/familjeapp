@@ -36,3 +36,27 @@ export type CalendarEvent = {
   source_uid: string | null;
   created_by: string | null;
 };
+
+export type MealDefault = { weekday: number; member_id: string | null };
+export type Meal = { date: string; cook_id: string | null; dish: string | null; notes: string | null; updated_by: string | null };
+
+export type ShoppingList = {
+  id: string;
+  name: string;
+  responsible_id: string | null;
+  due_date: string | null;
+  done: boolean;
+  copied_from: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+export type ShoppingItem = {
+  id: string;
+  list_id: string;
+  name: string;
+  quantity: string | null;
+  checked: boolean;
+  checked_by: string | null;
+  checked_at: string | null;
+  sort_order: number;
+};

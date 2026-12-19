@@ -8,9 +8,10 @@ import { MemberDot } from "@/components/MemberDot";
 import { useToday } from "@/lib/useToday";
 import { useCleaning } from "@/lib/useCleaning";
 import { useEvents } from "@/lib/useEvents";
+import { useMeals } from "@/lib/useMeals";
 import { daySchedule, saturdaySchedule } from "@/lib/cleaning";
 import { expandEvents } from "@/lib/recurrence";
-import { addDays, formatTime, sameDay, startOfDay, startOfWeek, WEEKDAYS } from "@/lib/dates";
+import { addDays, formatTime, isoDate, sameDay, startOfDay, startOfWeek, WEEKDAYS } from "@/lib/dates";
 
 function greeting(now: Date | null) {
   if (!now) return "Hej";
@@ -26,6 +27,7 @@ export default function HomePage() {
   const weekStart = now ? startOfWeek(now) : null;
   const { data } = useCleaning(weekStart);
   const { events } = useEvents();
+  const { meals, defaults } = useMeals(weekStart ? isoDate(weekStart) : null);
 
   const upcoming = useMemo(() => {
     if (!events || !now) return [];
@@ -45,6 +47,15 @@ export default function HomePage() {
     const done = data.tasks.filter((t) => has("day", t.id)).length + areas.filter((a) => has("saturday", a.area.id)).length;
     return { day, areas, total, done };
   }, [data, weekStart, me]);
+
+  const cookOn = (d: Date) => {
+    const meal = meals.find((m) => m.date === isoDate(d));
+    return { cook: meal ? meal.cook_id : (defaults.find((x) => x.weekday === d.getDay())?.member_id ?? null), dish: meal?.dish };
+  };
+  const tonight = now ? cookOn(now) : null;
+  const myCookDays = now && weekStart && me
+    ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => d >= startOfDay(now) && cookOn(d).cook === me.id)
+    : [];
 
   const today = now?.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
   const colorOf = (id: string | null) => members.find((m) => m.id === id)?.color ?? sharedColor;
@@ -108,10 +119,20 @@ export default function HomePage() {
           </Card>
         </Link>
 
-        <Card>
-          <h2 className="font-semibold">🍝 Mat och inköp</h2>
-          <p className="text-sm text-stone-500 mt-1">Kommer i steg 3.</p>
-        </Card>
+        <Link href="/mat">
+          <Card>
+            <h2 className="font-semibold">🍝 Middag</h2>
+            <ul className="text-sm text-stone-600 mt-2 grid gap-1">
+              <li>
+                Ikväll: <b>{members.find((m) => m.id === tonight?.cook)?.name ?? "ingen ansvarig"}</b> lagar
+                {tonight?.dish ? ` ${tonight.dish}` : ""}
+              </li>
+              {myCookDays.length > 0 && (
+                <li>Du lagar: <b>{myCookDays.map((d) => WEEKDAYS[d.getDay()]).join(", ")}</b></li>
+              )}
+            </ul>
+          </Card>
+        </Link>
       </div>
     </Page>
   );
